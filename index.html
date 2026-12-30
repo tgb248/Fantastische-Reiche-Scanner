@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Reiche-Scanner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b2438">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <button id="zurueck" class="leise" hidden>‹ Zurück</button>
+  <h1 id="titel">Reiche-Scanner</h1>
+</header>
+
+<main>
+  <section id="start">
+    <div id="hinweisLernen" class="hinweis" hidden>
+      <p>Bevor die App Karten erkennt, muss sie jede einmal gesehen haben.</p>
+      <button id="zumLernen" class="haupt">Karten einlernen</button>
+    </div>
+    <p id="meldung" class="hinweis" role="status" hidden></p>
+
+    <div class="bereich" data-bereich="discard">
+      <div class="kopf"><h2>Ablage</h2><span class="anzahl"></span></div>
+      <ul class="karten"></ul>
+      <div class="knoepfe"><button class="foto haupt">Ablage fotografieren</button><button class="dazu">Karte wählen</button></div>
+    </div>
+    <div class="bereich" data-bereich="hand">
+      <div class="kopf"><h2>Handkarten</h2><span class="anzahl"></span></div>
+      <ul class="karten"></ul>
+      <div class="knoepfe"><button class="foto haupt">Hand fotografieren</button><button class="dazu">Karte wählen</button></div>
+    </div>
+
+    <div id="ergebnis" hidden>
+      <div class="punkte"><span>Punkte</span><strong id="punkte">0</strong></div>
+      <p id="punkteHinweis"></p>
+      <button id="zumTool" class="haupt">Im Punkte-Tool öffnen</button>
+      <button id="naechster">Nächster Spieler (Ablage bleibt)</button>
+    </div>
+
+    <details id="einstellungen">
+      <summary>Einstellungen</summary>
+      <label class="zeile"><span>Gebäude, Outsider, Untote</span><input type="checkbox" id="mitFarben"></label>
+      <label class="zeile"><span>Verfluchte Gegenstände</span><input type="checkbox" id="mitItems"></label>
+      <label class="zeile"><span>Spielerzahl</span><select id="spieler"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <button id="lernenOeffnen">Eingelernte Karten</button>
+      <button id="neueRunde">Neue Runde (alles leeren)</button>
+    </details>
+  </section>
+
+  <section id="lernen" hidden>
+    <p><strong id="lernStand"></strong> Karten eingelernt</p>
+    <button id="kameraStart" class="haupt">Mit Kamera einlernen</button>
+    <p class="klein">Tippe auf eine Karte, um nur diese neu aufzunehmen. Die Fotos bleiben auf diesem Gerät. Sichere sie, wenn du fertig bist, dann musst du sie nie wieder machen.</p>
+    <div class="knoepfe"><button id="sichern">Sicherung speichern</button><button id="laden">Sicherung laden</button></div>
+    <div id="lernListe"></div>
+  </section>
+
+  <section id="kamera" hidden>
+    <p id="kameraKarte"></p>
+    <div id="sucher"><video id="video" playsinline muted></video><div id="rahmen"></div><canvas id="vorschau" hidden></canvas></div>
+    <p id="kameraText" class="klein"></p>
+    <div id="aufnahme" class="knoepfe"><button id="ausloesen" class="haupt">Aufnehmen</button><button id="ueberspringen">Überspringen</button></div>
+    <div id="bestaetigen" class="knoepfe" hidden><button id="passt" class="haupt">Passt, weiter</button><button id="nochmal">Nochmal</button></div>
+    <button id="ausDatei" class="leise">Stattdessen Foto auswählen</button>
+  </section>
+
+  <section id="pruefen" hidden>
+    <canvas id="foto"></canvas>
+    <p id="pruefText"></p>
+    <ol id="gefunden"></ol>
+    <div class="knoepfe"><button id="uebernehmen" class="haupt">Übernehmen</button><button id="fehlt">Karte fehlt</button></div>
+  </section>
+</main>
+
+<div id="warten" hidden><div><p id="warteText"></p><progress id="balken" max="1"></progress></div></div>
+
+<dialog id="auswahl">
+  <div class="kopf"><h2>Karte wählen</h2><button id="auswahlZu">Schließen</button></div>
+  <input id="filter" type="search" placeholder="Name suchen" aria-label="Name suchen" autocomplete="off">
+  <div id="auswahlListe"></div>
+</dialog>
+
+<input type="file" id="fotoDatei" accept="image/*" hidden>
+<input type="file" id="lernDatei" accept="image/*" hidden>
+<input type="file" id="sicherungDatei" accept=".json,application/json" hidden>
+
+<!-- Regeln und Punkteberechnung kommen unverändert aus dem Punkte-Tool. -->
+<script>var cursedHoardSuits = true, playerCount = 2;</script>
+<script src="punkte/js/deck.js"></script>
+<script src="punkte/js/discard.js"></script>
+<script src="punkte/js/hand.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
