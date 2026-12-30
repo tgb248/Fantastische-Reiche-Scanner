@@ -1,5 +1,5 @@
 // Macht die App offline nutzbar. Bei Änderungen an den Dateien VERSION erhöhen.
-const VERSION = 'reiche-scanner-v7';
+const VERSION = 'reiche-scanner-v8';
 const DATEIEN = ['./',
   'index.html',
   'manifest.webmanifest',

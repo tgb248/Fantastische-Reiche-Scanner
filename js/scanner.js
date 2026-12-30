@@ -118,7 +118,7 @@ for (const id of ['clear', 'cards', 'hand', 'discard']) $(id).addEventListener('
 $('lernen-oeffnen').onclick = () => geheZu('lernen');
 // Android: Das Aufnahmefeld öffnet je nach Browser nur die Mediathek, deshalb dort die Kamera in der App.
 // iPhone: Das Aufnahmefeld öffnet zuverlässig die normale Kamera.
-const eigeneKamera = !('standalone' in navigator) && !!navigator.mediaDevices?.getUserMedia && matchMedia('(pointer: coarse)').matches;
+const eigeneKamera = !('standalone' in navigator) && !!navigator.mediaDevices?.getUserMedia && (/Android/.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches);
 $('scannen').onclick = async () => {
   if (!gelernt()) return geheZu('lernen');
   const art = inputDiscardArea ? 'discard' : 'hand';
@@ -310,8 +310,8 @@ async function starteKamera() {
     await $('video').play();
   } catch (e) {          // Ohne Kamera bleibt die Fotoauswahl.
     kameraFehler = e?.name === 'NotAllowedError'
-      ? 'Die Kamera ist für diese Seite gesperrt. Erlaube sie in den Einstellungen des Browsers. Hast du den Link in WhatsApp oder einer anderen App geöffnet, öffne ihn stattdessen in Chrome.'
-      : 'Die Kamera lässt sich hier nicht öffnen. Schließe andere Apps, die sie benutzen, oder öffne den Link in Chrome.';
+      ? 'Die Kamera ist für diese Seite gesperrt. Erlaube sie in den Einstellungen des Browsers. Hast du den Link in WhatsApp oder einer anderen App geöffnet, öffne ihn stattdessen direkt im Browser.'
+      : 'Die Kamera lässt sich hier nicht öffnen. Schließe andere Apps, die sie benutzen, oder öffne den Link direkt im Browser.';
   }
   if (!$('kamera').hidden && !aufgenommen) kameraBereit();
 }
