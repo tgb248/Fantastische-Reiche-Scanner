@@ -19,6 +19,7 @@ Die Kartenfotos bleiben im Browser des Geräts und gehören wegen des Urheberrec
 
 - `index.html`, `stil.css`, `js/app.js`: Oberfläche
 - `js/erkennung.js`: Bilderkennung mit OpenCV, läuft als Web Worker
+- `js/rahmen.js`: Merkmalspunkte des gemeinsamen Kartenrahmens, zum Ausrichten der Karten
 - `js/speicher.js`: Ablage der Referenzfotos (IndexedDB)
 - `punkte/`: Punkte-Tool, angepasste Kopie von
   [fantasy-realms.github.io](https://github.com/fantasy-realms/fantasy-realms.github.io) (MIT, siehe `punkte/LICENSE`).

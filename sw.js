@@ -1,9 +1,10 @@
 // Macht die App offline nutzbar. Bei Änderungen an den Dateien VERSION erhöhen.
-const VERSION = 'reiche-scanner-v1';
+const VERSION = 'reiche-scanner-v2';
 const DATEIEN = ['./',
   'index.html',
   'js/app.js',
   'js/erkennung.js',
+  'js/rahmen.js',
   'js/speicher.js',
   'manifest.webmanifest',
   'punkte/css/bootstrap.min.css',
