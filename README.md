@@ -1,15 +1,16 @@
 # Fantastische-Reiche-Scanner
 
-Web-App fürs Handy: Karten von „Fantastische Reiche“ fotografieren statt eintippen. Die App erkennt
-Ablage und Handkarten und übergibt sie an das Punkte-Tool.
+Punktetool für „Fantastische Reiche“ mit Kamera: Aufbau und Bedienung wie das Original
+[fantasy-realms.github.io](https://github.com/fantasy-realms/fantasy-realms.github.io), dazu lassen sich
+Hand und Ablage per Foto einscannen.
 
 ## So geht's
 
-1. **Einlernen (einmalig):** Jede Karte einmal mit der Kamera aufnehmen, danach „Sicherung speichern“.
-2. **Ablage fotografieren**, erkannte Karten prüfen, übernehmen.
-3. **Hand fotografieren**, prüfen, übernehmen. Die Punkte stehen sofort da.
-4. Karten wie Gestaltwandler oder Spiegelung im Punkte-Tool entscheiden.
-5. „Nächster Spieler“ leert nur die Hand, die Ablage bleibt.
+1. **Einlernen (einmalig):** „Karten einlernen“ antippen, jede Karte aufnehmen, danach „Sicherung speichern“.
+2. **Ablage** wählen, „Ablage scannen“, erkannte Karten prüfen, übernehmen.
+3. **Hand** wählen, „Hand scannen“, prüfen, übernehmen.
+4. Verfluchte Gegenstände und einzelne Karten links in der Liste antippen. Antippen in der Hand entfernt sie.
+5. „Nächster Spieler“ leert nur die Hand, die Ablage bleibt. ↻ leert alles.
 
 Gute Fotos: von oben, Karten mit Abstand nebeneinander, keine Spiegelungen, ruhiger Untergrund.
 
@@ -17,13 +18,13 @@ Die Kartenfotos bleiben im Browser des Geräts und gehören wegen des Urheberrec
 
 ## Aufbau
 
-- `index.html`, `stil.css`, `js/app.js`: Oberfläche
+- `index.html`, `js/app.js`, `js/deck.js`, `js/hand.js`, `js/discard.js`, `css/style.css`, `i18n/`, `sound/`:
+  Punktetool aus dem Original (MIT, siehe `LICENSE`). Geändert: Deutsch und Erweiterung als Standard,
+  letzter Stand bleibt erhalten, „Nächster Spieler“, eigener Schriftzug statt der Logos.
+- `js/scanner.js`, `css/scanner.css`: Kamera-Zusatz
 - `js/erkennung.js`: Bilderkennung mit OpenCV, läuft als Web Worker
 - `js/rahmen.js`: Merkmalspunkte des gemeinsamen Kartenrahmens, zum Ausrichten der Karten
 - `js/speicher.js`: Ablage der Referenzfotos (IndexedDB)
-- `punkte/`: Punkte-Tool, angepasste Kopie von
-  [fantasy-realms.github.io](https://github.com/fantasy-realms/fantasy-realms.github.io) (MIT, siehe `punkte/LICENSE`).
-  Geändert: Deutsch als Standard, Rückweg zum Scanner, ohne Logos.
 - `vendor/opencv.js`: [@techstark/opencv-js](https://github.com/TechStark/opencv-js) 4.10.0 (Apache 2.0)
 - `sw.js`: Offline-Betrieb. Nach Änderungen `VERSION` erhöhen.
 

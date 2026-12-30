@@ -1,101 +1,286 @@
 <!DOCTYPE html>
 <html lang="de">
+
 <head>
-<meta charset="utf-8">
-<title>Reiche-Scanner</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2b2438">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="stil.css">
+  <meta charset="utf-8">
+  <title>Fantastische Reiche: Punkte und Scanner</title>
+  <meta name="description" content="Punkte für Fantastische Reiche zählen, Karten per Foto einscannen">
+  <meta name="author" content="Jimmy Praet">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6f292b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Reiche-Scanner">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/scanner.css">
+  <script>
+    // Nach dem Schließen der App (oder wenn die Kamera sie beendet hat) beim letzten Stand weitermachen.
+    if (!location.search && localStorage.getItem('letzterStand')) history.replaceState(null, '', 'index.html' + localStorage.getItem('letzterStand'));
+    // Die Erweiterung ist hier von Anfang an eingeschaltet.
+    for (const s of ['ch_items', 'ch_suits']) if (localStorage.getItem(s) === null) localStorage.setItem(s, 'true');
+  </script>
+  <script src="js/jquery-3.6.0.min.js"></script>
+  <script src="js/jquery.i18n.properties.min.js"></script>
+  <script src="js/bootstrap.bundle.min.js"></script>
+  <script src="js/handlebars.min-v4.7.7.js"></script>
+  <script src="js/deck.js"></script>
+  <script src="js/discard.js"></script>
+  <script src="js/hand.js"></script>
+  <script src="js/app.js"></script>
 </head>
+
 <body>
-<header>
-  <button id="zurueck" class="leise" hidden>‹ Zurück</button>
-  <h1 id="titel">Reiche-Scanner</h1>
-</header>
-
-<main>
-  <section id="start">
-    <div id="hinweisLernen" class="hinweis" hidden>
-      <p>Bevor die App Karten erkennt, muss sie jede einmal gesehen haben.</p>
-      <button id="zumLernen" class="haupt">Karten einlernen</button>
+  <script id="cards-template" type="text/x-handlebars-template">
+    {{#each suits}}
+    <div class="card">
+      <div class="card-header" role="tab" id="{{@key}}-header" data-toggle="collapse" data-target="#{{@key}}" data-parent="#cards" href="#{{@key}}" aria-expanded="false" aria-controls="{{@key}}">
+        <a>{{{i18n 'suit.' @key}}}</a>
+      </div>
+      <div id="{{@key}}" class="collapse" role="tabpanel" data-parent="#cards" aria-labelledby="{{@key}}-header">
+        <ul class="list-group">
+          {{#each this}}
+          <li class="list-group-item {{suit}}" onclick="addToView('{{id}}')"><span class="badge badge-secondary">{{strength}}</span> {{{i18n id '.name'}}}</li>
+          {{/each}}
+        </ul>
+      </div>
     </div>
-    <p id="meldung" class="hinweis" role="status" hidden></p>
-
-    <div class="bereich" data-bereich="discard">
-      <div class="kopf"><h2>Ablage</h2><span class="anzahl"></span></div>
-      <ul class="karten"></ul>
-      <div class="knoepfe"><button class="foto haupt">Ablage fotografieren</button><button class="dazu">Karte wählen</button></div>
+    {{/each}}
+  </script>
+  <script id="suit-selection-template" type="text/x-handlebars-template">
+    {{#each suits}}
+    <div class="card">
+      <div class="card-header suit-selection" onclick="selectSuit('{{this}}')">
+        {{{i18n 'suit.' this}}}
+      </div>
     </div>
-    <div class="bereich" data-bereich="hand">
-      <div class="kopf"><h2>Handkarten</h2><span class="anzahl"></span></div>
-      <ul class="karten"></ul>
-      <div class="knoepfe"><button class="foto haupt">Hand fotografieren</button><button class="dazu">Karte wählen</button></div>
+    {{/each}}
+  </script>
+  <script id="hand-template" type="text/x-handlebars-template">
+    {{#each playerCards}}
+    <div id="card-{{id}}" class="card" onclick="selectFromHand('{{id}}')">
+      <ul class="list-group">
+        <li class="list-group-item {{suit}} {{#if blanked}}blanked{{/if}}">
+          <span class="badge badge-secondary">
+            {{#if blanked}}
+              {{i18n 'label.blanked'}}
+            {{else}}
+              {{strength}}
+            {{/if}}
+          </span> 
+          {{#if impersonator}}
+            {{#if magic}}
+              {{{i18n actionData.[0] '.name'}}}
+            {{else}}
+              {{{i18n id '.name'}}}
+            {{/if}}
+          {{else}}
+            {{{i18n id '.name'}}}
+          {{/if}}
+          {{#if magic}}
+          *
+          {{/if}}
+          <span class="float-right points">{{points}}</span>
+        </li>
+        {{#if timing}}
+        <li class="list-group-item timing">
+          <b>{{{i18n 'timing.' timing}}}:</b>
+        </li>
+        {{/if}}
+        {{#if bonus}}
+        <li class="list-group-item bonus {{#if blanked}}blanked{{/if}}">
+          {{{i18n id '.bonus'}}}
+          {{#if bonusPoints}}
+          <span class="float-right bonus">+{{bonusPoints}}</span>
+          {{/if}}
+        </li>
+        {{/if}}
+        {{#if penalty}}
+        <li class="list-group-item penalty {{#if blanked}}blanked{{/if}} {{#if penaltyCleared}}cleared{{/if}}">
+          {{#if card.penalty}}
+            {{{i18n id '.penalty'}}}
+          {{else}}
+            <!-- Doppelgänger penalty -->
+            {{{i18n actionData.[0] '.penalty'}}}
+          {{/if}}
+          {{#if penaltyPoints}}
+          <span class="float-right penalty">{{penaltyPoints}}</span>
+          {{/if}}
+        </li>
+        {{/if}}
+        {{#if card.action}}
+        <li class="list-group-item bonus">
+            <span id="card-action-text-{{id}}"></span>
+            <button id="card-action-use-{{id}}" type="button" class="btn btn-sm btn-primary float-right" onclick="event.stopPropagation(); useCardAction('{{id}}');">{{{i18n 'button.use'}}}</button>
+            <button id="card-action-cancel-{{id}}" style="display: none;" type="button" class="btn btn-sm btn-primary float-right" onclick="event.stopPropagation(); cancelCardAction('{{id}}');">{{i18n 'button.cancel'}}</button>
+        </li>
+        {{/if}}
+        {{#if card.referencesPlayerCount}}
+        <li class="list-group-item bonus">
+          <span id="card-action-text-{{id}}">
+            {{i18n 'label.player-count'}} ({{../playerCount}}):
+            {{#each ../playerCounts}}
+              <button type="button" class="btn btn-sm btn-primary" onclick="event.stopPropagation(); setPlayerCount({{this}});">{{this}}</button>
+            {{/each}}
+          </span>
+        </li>
+        {{/if}}
+        {{#if card.referencesDiscardArea}}
+        <li class="list-group-item bonus">
+          <button type="button" onclick="event.stopPropagation(); switchToDiscardArea('{{id}}');" class="btn btn-sm btn-primary float-right">{{i18n 'button.discard-area'}}</button>
+        </li>
+        {{/if}}
+      </ul>
     </div>
-
-    <div id="ergebnis" hidden>
-      <div class="punkte"><span>Punkte</span><strong id="punkte">0</strong></div>
-      <p id="punkteHinweis"></p>
-      <button id="zumTool" class="haupt">Im Punkte-Tool öffnen</button>
-      <button id="naechster">Nächster Spieler (Ablage bleibt)</button>
+    {{/each}}
+  </script>
+  <script id="discard-template" type="text/x-handlebars-template">
+    <div id="discard-header">
+      <span>{{i18n 'label.discard-area'}}</span>
+      <button type="button" onclick="event.stopPropagation(); switchToHand();" class="btn btn-sm btn-primary float-right">{{i18n 'button.back-to-hand'}}</button>
     </div>
+    {{#each discard}}
+    <div id="discard-{{id}}" class="card" onclick="removeFromDiscard('{{id}}')">
+      <ul class="list-group">
+        <li class="list-group-item {{suit}}">
+          {{i18n id '.name'}}
+        </li>
+      </ul>
+    </div>
+    {{/each}}
+  </script>
+  <div id="container">
+    <header>
+      <div id="schriftzug"><span>Fantastische</span><span>Reiche</span></div>
+      <div id="header-right">
+        <div id="hand-info">
+          <span id="cardCount">0</span><span class="separator">/</span><span id="cardLimit">7</span>
+          <span id="points">000</span>
+        </div>
+        <button id="clear" type="button" class="btn btn-success" onclick="reset()">↻</button>
+      </div>
+    </header>
+    <main>
+      <div id="left">
+        <div id="cards" class="panel" role="tablist" aria-multiselectable="true"></div>
+      </div>
+      <div id="right">
+        <div id="scan-leiste">
+          <div class="btn-group d-flex" role="group" aria-label="Bereich">
+            <button id="zeige-hand" type="button" class="btn btn-sm"></button>
+            <button id="zeige-ablage" type="button" class="btn btn-sm"></button>
+          </div>
+          <button id="scannen" type="button" class="btn btn-success btn-block">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+            <span id="scannen-text"></span>
+          </button>
+          <p id="meldung" role="status" hidden></p>
+        </div>
+        <div id="settings" style="display: none;">
+          
+          <div id="erweiterung">Der verfluchte Schatz</div>
+          <div style="display: inline-block;">
+            <div class="custom-control custom-switch">
+              <input type="checkbox" class="custom-control-input" id="ch_items">
+              <label id="lbl_ch_items" class="custom-control-label" for="ch_items">Cursed Items</label>
+            </div>
+            <div class="custom-control custom-switch">
+              <input type="checkbox" class="custom-control-input" id="ch_suits">
+              <label id="lbl_ch_suits" class="custom-control-label" for="ch_suits">Buildings/Outsiders/Undead</label>
+            </div>
+          </div>
+          <div id="language" class="dropdown">
+            <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" id="language-selector" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              
+              <span id="selected-language">English</span>
+            </button>
+            <div class="dropdown-menu" aria-labelledby="language-selector">
+              <a id="lang-en" class="dropdown-item" href="#" onclick="selectLanguage('en')">English</a>
+              <a id="lang-de" class="dropdown-item" href="#" onclick="selectLanguage('de')">Deutsch</a>
+              <a id="lang-de" class="dropdown-item" href="#" onclick="selectLanguage('es')">Español</a>
+              <a id="lang-fr" class="dropdown-item" href="#" onclick="selectLanguage('fr')">Français</a>
+			  <a id="lang-it" class="dropdown-item" href="#" onclick="selectLanguage('it')">Italiano</a>
+              <a id="lang-pl" class="dropdown-item" href="#" onclick="selectLanguage('pl')">Polski</a>
+              <a id="lang-pt" class="dropdown-item" href="#" onclick="selectLanguage('pt')">Português</a>
+              <a id="lang-ua" class="dropdown-item" href="#" onclick="selectLanguage('ua')">Українська</a>
+              <a id="lang-cz" class="dropdown-item" href="#" onclick="selectLanguage('cz')">Čeština</a>
+              <a id="lang-kr" class="dropdown-item" href="#" onclick="selectLanguage('kr')">한국어</a>
+              <a id="lang-ru" class="dropdown-item" href="#" onclick="selectLanguage('ru')">Русский</a>
+              <a id="lang-zh" class="dropdown-item" href="#" onclick="selectLanguage('zh')">简体中文</a>
+              <a id="lang-zh_TW" class="dropdown-item" href="#" onclick="selectLanguage('zh_TW')">繁體中文</a>
+            </div>
+          </div>
+          <div id="sound">
+            <div class="custom-control custom-switch">
+              <input type="checkbox" class="custom-control-input" id="sound_state" checked>
+              <label id="sound-label" class="custom-control-label" for="sound_state">Sound</label>
+            </div>
+          </div>
+          <button id="lernen-oeffnen" type="button" class="btn btn-sm btn-secondary"></button>
+        </div>
+        <div id="hand">
+        </div>
+        <div id="discard">
+        </div>
+        <div id="hand-fuss" hidden><button id="naechster" type="button" class="btn btn-sm btn-secondary btn-block">Nächster Spieler (Ablage bleibt)</button></div>
+      </div>
+    </main>
+    <footer>
+      <div id="wizkids-logo">
+        
+      </div>
+      <div id="legal-text">
+        Inoffizielles Fanprojekt, nicht verbunden mit WizKids. Punktetool: <a href="https://github.com/fantasy-realms/fantasy-realms.github.io">fantasy-realms</a> (MIT)
+      </div>
+    </footer>
+  </div>
 
-    <details id="einstellungen">
-      <summary>Einstellungen</summary>
-      <label class="zeile"><span>Gebäude, Outsider, Untote</span><input type="checkbox" id="mitFarben"></label>
-      <label class="zeile"><span>Verfluchte Gegenstände</span><input type="checkbox" id="mitItems"></label>
-      <label class="zeile"><span>Spielerzahl</span><select id="spieler"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-      <button id="lernenOeffnen">Eingelernte Karten</button>
-      <button id="neueRunde">Neue Runde (alles leeren)</button>
-    </details>
-  </section>
+  <div id="scanner" hidden>
+    <div id="scanner-kopf"><button id="zurueck" type="button" class="btn btn-light">‹ Zurück</button><h1 id="titel"></h1></div>
+    <div id="scanner-inhalt">
+      <section id="lernen" hidden>
+        <p><strong id="lernStand"></strong> Karten eingelernt</p>
+        <button id="kameraStart" type="button" class="btn btn-success btn-block">Fehlende Karten einlernen</button>
+        <p class="klein">Tippe auf eine Karte, um nur diese neu aufzunehmen. Verfluchte Gegenstände brauchst du nicht einzulernen, die wählst du links in der Liste. Die Fotos bleiben auf diesem Gerät. Speichere am Ende eine Sicherung.</p>
+        <div class="knoepfe"><button id="sichern" type="button" class="btn btn-secondary">Sicherung speichern</button><button id="laden" type="button" class="btn btn-secondary">Sicherung laden</button></div>
+        <div id="lernListe"></div>
+      </section>
 
-  <section id="lernen" hidden>
-    <p><strong id="lernStand"></strong> Karten eingelernt</p>
-    <button id="kameraStart" class="haupt">Mit Kamera einlernen</button>
-    <p class="klein">Tippe auf eine Karte, um nur diese neu aufzunehmen. Die Fotos bleiben auf diesem Gerät. Sichere sie, wenn du fertig bist, dann musst du sie nie wieder machen.</p>
-    <div class="knoepfe"><button id="sichern">Sicherung speichern</button><button id="laden">Sicherung laden</button></div>
-    <div id="lernListe"></div>
-  </section>
+      <section id="kamera" hidden>
+        <p id="kameraKarte"></p>
+        <div id="sucher"><video id="video" playsinline muted></video><div id="rahmen"></div><canvas id="vorschau" hidden></canvas></div>
+        <p id="kameraText" class="klein"></p>
+        <div id="aufnahme" class="knoepfe"><button id="ausloesen" type="button" class="btn btn-success">Aufnehmen</button><button id="ueberspringen" type="button" class="btn btn-secondary">Überspringen</button></div>
+        <div id="bestaetigen" class="knoepfe" hidden><button id="passt" type="button" class="btn btn-success">Passt, weiter</button><button id="nochmal" type="button" class="btn btn-secondary">Nochmal</button></div>
+        <button id="ausDatei" type="button" class="btn btn-link btn-block">Stattdessen Foto auswählen</button>
+      </section>
 
-  <section id="kamera" hidden>
-    <p id="kameraKarte"></p>
-    <div id="sucher"><video id="video" playsinline muted></video><div id="rahmen"></div><canvas id="vorschau" hidden></canvas></div>
-    <p id="kameraText" class="klein"></p>
-    <div id="aufnahme" class="knoepfe"><button id="ausloesen" class="haupt">Aufnehmen</button><button id="ueberspringen">Überspringen</button></div>
-    <div id="bestaetigen" class="knoepfe" hidden><button id="passt" class="haupt">Passt, weiter</button><button id="nochmal">Nochmal</button></div>
-    <button id="ausDatei" class="leise">Stattdessen Foto auswählen</button>
-  </section>
+      <section id="pruefen" hidden>
+        <canvas id="foto"></canvas>
+        <p id="pruefText"></p>
+        <ol id="gefunden"></ol>
+        <div class="knoepfe"><button id="uebernehmen" type="button" class="btn btn-success">Übernehmen</button><button id="fehlt" type="button" class="btn btn-secondary">Karte fehlt</button></div>
+      </section>
+    </div>
+  </div>
 
-  <section id="pruefen" hidden>
-    <canvas id="foto"></canvas>
-    <p id="pruefText"></p>
-    <ol id="gefunden"></ol>
-    <div class="knoepfe"><button id="uebernehmen" class="haupt">Übernehmen</button><button id="fehlt">Karte fehlt</button></div>
-  </section>
-</main>
+  <div id="warten" hidden><div><p id="warteText"></p><progress id="balken" max="1"></progress></div></div>
 
-<div id="warten" hidden><div><p id="warteText"></p><progress id="balken" max="1"></progress></div></div>
+  <dialog id="auswahl">
+    <div class="kopf"><h2>Karte wählen</h2><button id="auswahlZu" type="button" class="btn btn-secondary">Schließen</button></div>
+    <input id="filter" type="search" class="form-control" placeholder="Name suchen" aria-label="Name suchen" autocomplete="off">
+    <div id="auswahlListe"></div>
+  </dialog>
 
-<dialog id="auswahl">
-  <div class="kopf"><h2>Karte wählen</h2><button id="auswahlZu">Schließen</button></div>
-  <input id="filter" type="search" placeholder="Name suchen" aria-label="Name suchen" autocomplete="off">
-  <div id="auswahlListe"></div>
-</dialog>
-
-<input type="file" id="fotoDatei" accept="image/*" hidden>
-<input type="file" id="lernDatei" accept="image/*" hidden>
-<input type="file" id="sicherungDatei" accept=".json,application/json" hidden>
-
-<!-- Regeln und Punkteberechnung kommen unverändert aus dem Punkte-Tool. -->
-<script>var cursedHoardSuits = true, playerCount = 2;</script>
-<script src="punkte/js/deck.js"></script>
-<script src="punkte/js/discard.js"></script>
-<script src="punkte/js/hand.js"></script>
-<script type="module" src="js/app.js"></script>
+  <input type="file" id="fotoDatei" accept="image/*" hidden>
+  <input type="file" id="lernDatei" accept="image/*" hidden>
+  <input type="file" id="sicherungDatei" accept=".json,application/json" hidden>
+  <script type="module" src="js/scanner.js"></script>
 </body>
+
+
+
 </html>

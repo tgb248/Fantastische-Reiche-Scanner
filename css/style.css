@@ -28,6 +28,7 @@ body {
   background-attachment: fixed;
   background-size: cover;
   background-position: center center;
+  background-image: radial-gradient(ellipse at center, #a5865a 0, #8a6a42 45%, #3a2212 75%, #0b0302 100%);
 }
 
 #container {
