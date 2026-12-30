@@ -90,7 +90,7 @@ class Discard {
   loadFromArray(cardIds) {
     this.clear();
     for (const cardId of cardIds) {
-      this.addCard(deck.getCardById(cardId));
+      if (deck.getCardById(cardId)) this.addCard(deck.getCardById(cardId));
     }
   }
 

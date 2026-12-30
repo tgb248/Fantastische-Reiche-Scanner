@@ -1,5 +1,5 @@
 // Macht die App offline nutzbar. Bei Änderungen an den Dateien VERSION erhöhen.
-const VERSION = 'reiche-scanner-v3';
+const VERSION = 'reiche-scanner-v4';
 const DATEIEN = ['./',
   'index.html',
   'manifest.webmanifest',
@@ -31,7 +31,7 @@ const DATEIEN = ['./',
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 // Nur eigene alte Versionen löschen: Andere Apps derselben github.io-Adresse teilen sich den Speicher.
 self.addEventListener('activate', e => {
@@ -43,7 +43,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   const gespeichert = () => caches.match(e.request, { ignoreSearch: true });
-  const netz = () => fetch(e.request).then(r => {
+  // no-cache: beim Server nachfragen, sonst mischt der Browser nach einem Update alte und neue Dateien.
+  const netz = () => fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok && r.status === 200 && !new URL(e.request.url).search) {
       const kopie = r.clone();
       e.waitUntil(caches.open(VERSION).then(c => c.put(e.request, kopie)));

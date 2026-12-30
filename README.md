@@ -21,6 +21,7 @@ Die Kartenfotos bleiben im Browser des Geräts und gehören wegen des Urheberrec
 - `index.html`, `js/app.js`, `js/deck.js`, `js/hand.js`, `js/discard.js`, `css/style.css`, `i18n/`, `sound/`:
   Punktetool aus dem Original (MIT, siehe `LICENSE`). Geändert: Deutsch und Erweiterung als Standard,
   letzter Stand bleibt erhalten, „Nächster Spieler“, eigener Schriftzug statt der Logos.
+- Promokarten Hofnarr und Phönix sind ausgeblendet, einstellbar oben bei `var deck` in `js/deck.js`.
 - `js/scanner.js`, `css/scanner.css`: Kamera-Zusatz
 - `js/erkennung.js`: Bilderkennung mit OpenCV, läuft als Web Worker
 - `js/rahmen.js`: Merkmalspunkte des gemeinsamen Kartenrahmens, zum Ausrichten der Karten

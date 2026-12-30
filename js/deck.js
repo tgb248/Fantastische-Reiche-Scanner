@@ -1467,6 +1467,12 @@ var cursedItems = {
   }
 }
 
+// Promokarten, die nicht in der Schachtel liegen: Hofnarr, Phönix, Phönix (Promo).
+// Wer sie besitzt, leert diese Liste, dann erscheinen sie wieder.
+for (const id of ['FR54', 'FR55', 'FR55P']) {
+  delete base[id];
+}
+
 var deck = {
   cards: { ...base },
   cursedItems: {},

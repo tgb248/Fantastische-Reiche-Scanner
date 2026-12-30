@@ -253,6 +253,7 @@ let lernId = null, einzeln = false, uebersprungen = new Set(), aufgenommen = nul
 function zeigeLernen() {
   const karten = alleKarten(), n = karten.filter(k => bilder.has(k.id)).length;
   $('lernStand').textContent = `${n} von ${karten.length}`;
+  $('leerHinweis').hidden = n > 0;
   $('kameraStart').disabled = n === karten.length;
   $('sichern').disabled = bilder.size === 0;
   $('lernListe').replaceChildren(...gruppiert(karten, k => {
@@ -379,7 +380,7 @@ $('sichern').onclick = async () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
-$('laden').onclick = async () => {
+$('ladenGross').onclick = $('laden').onclick = async () => {
   const datei = await waehleDatei($('sicherungDatei'));
   if (!datei) return;
   try {
@@ -406,6 +407,7 @@ async function lerneBild(id, jpeg) {
 
 // ---------- Los ----------
 bilder = await alle();
+if (bilder.size) navigator.storage?.persist?.();     // Browser bitten, die Fotos nicht aufzuräumen
 referenzenBereit = (async () => { for (const [id, b] of bilder) await lerneBild(id, b); })();
 referenzenBereit.catch(e => melde('Die Bilderkennung konnte nicht starten: ' + e.message));
 jQuery(document).on('stand', zeigeLeiste);
