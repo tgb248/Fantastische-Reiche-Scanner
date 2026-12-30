@@ -344,9 +344,9 @@ function updateUrl() {
     params.push('discard=' + discard.toString());
   }
   if (params.length > 0) {
-    history.replaceState(null, null, "index.html?" + params.join('&'));
+    history.replaceState(null, null, "index.html?" + params.join('&') + location.hash);
   } else {
-    history.replaceState(null, null, "index.html");
+    history.replaceState(null, null, "index.html" + location.hash);
   }
   // Scanner: Stand merken und die Leiste über der Hand aktualisieren
   localStorage.setItem('letzterStand', location.search);

@@ -400,6 +400,62 @@ $('ladenGross').onclick = $('laden').onclick = async () => {
   finally { warte(null); }
 };
 
+// ---------- Karten-Link ----------
+// karten.bin enthält die Referenzfotos, mit AES-GCM verschlüsselt. Der Schlüssel steht nur im Link hinter
+// "#karten=". Diesen Teil einer Adresse schickt der Browser nie an den Server.
+async function ladeAusLink(adresse) {
+  const schluessel = adresse.match(/#karten=([\w-]{43})(?![\w-])/)?.[1];
+  if (!schluessel) {
+    if (adresse.includes('karten=')) melde('Der Karten-Link ist unvollständig. Bitte lass ihn dir noch einmal schicken.');
+    return false;
+  }
+  if (gelernt() === alleKarten().length) return true;
+  try {
+    warte('Karten werden geladen …');
+    const antwort = await fetch('karten.bin');
+    if (!antwort.ok) throw new Error('Die Karten sind gerade nicht erreichbar.');
+    const daten = await antwort.arrayBuffer();
+    const roh = Uint8Array.from(atob(schluessel.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', roh, 'AES-GCM', false, ['decrypt']);
+    let klar;
+    try { klar = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: daten.slice(0, 12) }, key, daten.slice(12)); }
+    catch { throw new Error('Der Link passt nicht zu den Karten. Bitte lass ihn dir noch einmal schicken.'); }
+    // Aufbau: Länge des Kopfs (4 Byte), Kopf als JSON {id: Bytes}, danach die JPEGs hintereinander.
+    const kopfLaenge = new DataView(klar).getUint32(0, true);
+    const kopf = Object.entries(JSON.parse(new TextDecoder().decode(new Uint8Array(klar, 4, kopfLaenge))));
+    let ab = 4 + kopfLaenge, i = 0;
+    for (const [id, laenge] of kopf) {
+      const jpeg = new Blob([new Uint8Array(klar, ab, laenge)], { type: 'image/jpeg' });
+      ab += laenge;
+      warte('Karten werden geladen …', ++i / kopf.length);
+      if (bilder.has(id)) continue;      // selbst eingelernte Karten nicht überschreiben
+      const url = await new Promise((ok, fehler) => {
+        const l = new FileReader();
+        l.onload = () => ok(l.result);
+        l.onerror = () => fehler(l.error);
+        l.readAsDataURL(jpeg);
+      });
+      await lerneBild(id, url);
+      await speichere(id, url);
+      bilder.set(id, url);
+    }
+    navigator.storage?.persist?.();
+    melde('Alle Karten sind geladen. Du kannst jetzt scannen.');
+    return true;
+  } catch (e) {
+    melde('Karten laden hat nicht geklappt: ' + (e?.message || e));
+    return false;
+  } finally { warte(null); zeigeLeiste(); }
+}
+$('linkEinfuegen').onclick = async () => {
+  const link = prompt('Karten-Link hier einfügen:');
+  if (!link) return;
+  if (!link.includes('#karten=')) return alert('Das ist kein Karten-Link.');
+  geheZu(null);
+  await ladeAusLink(link.trim());
+};
+addEventListener('hashchange', () => ladeAusLink(location.hash));
+
 async function lerneBild(id, jpeg) {
   const i = await ladeBild(jpeg);
   return erkennung('lerne', { id, bild: pixel(zeichne(i, i.naturalWidth, i.naturalHeight)) });
@@ -413,4 +469,5 @@ referenzenBereit.catch(e => melde('Die Bilderkennung konnte nicht starten: ' + e
 jQuery(document).on('stand', zeigeLeiste);
 zeigeLeiste();
 document.documentElement.dataset.bereit = '1';
+ladeAusLink(location.hash);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

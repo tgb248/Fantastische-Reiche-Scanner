@@ -16,6 +16,11 @@ Gute Fotos: von oben, Karten mit Abstand nebeneinander, keine Spiegelungen, ruhi
 
 Die Kartenfotos bleiben im Browser des Geräts und gehören wegen des Urheberrechts nicht in dieses Repository.
 
+## Karten-Link
+
+`karten.bin` enthält die Referenzfotos verschlüsselt (AES-256-GCM). Wer die App über den geheimen Link
+(`…/#karten=<Schlüssel>`) öffnet, bekommt die Karten automatisch. Der Schlüssel gehört nicht in dieses Repository.
+
 ## Aufbau
 
 - `index.html`, `js/app.js`, `js/deck.js`, `js/hand.js`, `js/discard.js`, `css/style.css`, `i18n/`, `sound/`:

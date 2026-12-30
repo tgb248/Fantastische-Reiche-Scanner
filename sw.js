@@ -1,5 +1,5 @@
 // Macht die App offline nutzbar. Bei Änderungen an den Dateien VERSION erhöhen.
-const VERSION = 'reiche-scanner-v4';
+const VERSION = 'reiche-scanner-v5';
 const DATEIEN = ['./',
   'index.html',
   'manifest.webmanifest',
@@ -42,6 +42,7 @@ self.addEventListener('activate', e => {
 // Die 10 MB große Bilderkennung ändert sich nie und kommt direkt aus dem Speicher, der Rest zuerst aus dem Netz.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (e.request.url.includes('/karten.bin')) return;     // landet entschlüsselt in IndexedDB
   const gespeichert = () => caches.match(e.request, { ignoreSearch: true });
   // no-cache: beim Server nachfragen, sonst mischt der Browser nach einem Update alte und neue Dateien.
   const netz = () => fetch(e.request, { cache: 'no-cache' }).then(r => {

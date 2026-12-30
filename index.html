@@ -19,7 +19,11 @@
   <link rel="stylesheet" href="css/scanner.css">
   <script>
     // Nach dem Schließen der App (oder wenn die Kamera sie beendet hat) beim letzten Stand weitermachen.
-    if (!location.search && localStorage.getItem('letzterStand')) history.replaceState(null, '', 'index.html' + localStorage.getItem('letzterStand'));
+    const mitKarten = location.hash.startsWith('#karten=');
+    if ((!location.search || mitKarten) && localStorage.getItem('letzterStand')) history.replaceState(null, '', 'index.html' + localStorage.getItem('letzterStand') + location.hash);
+    // iPhone: Browser und Home-Bildschirm-App speichern getrennt. Ohne Manifest merkt sich das Symbol den
+    // ganzen Link samt Schlüssel, und die Karten laden dort beim ersten Start von selbst.
+    if (mitKarten && 'standalone' in navigator) document.querySelector('link[rel=manifest]').remove();
     // Die Erweiterung ist hier von Anfang an eingeschaltet.
     for (const s of ['ch_items', 'ch_suits']) if (localStorage.getItem(s) === null) localStorage.setItem(s, 'true');
   </script>
@@ -244,7 +248,8 @@
       <section id="lernen" hidden>
         <p><strong id="lernStand"></strong> Karten eingelernt</p>
         <div id="leerHinweis" hidden>
-          <p><strong>Hier sind noch keine Kartenfotos gespeichert.</strong> Browser und Home-Bildschirm-App speichern oft getrennt. Hast du schon eine Sicherung? Dann lade sie, und alles ist wieder da.</p>
+          <p><strong>Hier sind noch keine Kartenfotos gespeichert.</strong> Browser und Home-Bildschirm-App speichern oft getrennt. Hast du einen Karten-Link oder eine Sicherung? Damit sind alle Karten sofort da.</p>
+          <button id="linkEinfuegen" type="button" class="btn btn-primary btn-block">Karten-Link einfügen</button>
           <button id="ladenGross" type="button" class="btn btn-primary btn-block">Sicherung laden</button>
         </div>
         <button id="kameraStart" type="button" class="btn btn-success btn-block">Fehlende Karten einlernen</button>
