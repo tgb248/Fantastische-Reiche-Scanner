@@ -87,13 +87,14 @@ function geheZu(seite) {
   $('scanner').hidden = !seite;
   document.body.classList.toggle('scanner-offen', !!seite);
   for (const s in SEITEN) $(s).hidden = s !== seite;
-  if (seite) $('titel').textContent = SEITEN[seite];
+  if (seite !== 'kamera') scanArt = null;
+  if (seite) $('titel').textContent = scanArt ? $('scannen-text').textContent : SEITEN[seite];
   if (seite === 'lernen') zeigeLernen();
   seite === 'kamera' ? starteKamera() : stoppeKamera();
   $('scanner').scrollTop = 0;
   zeigeLeiste();
 }
-$('zurueck').onclick = () => geheZu($('kamera').hidden ? null : 'lernen');
+$('zurueck').onclick = () => geheZu($('kamera').hidden || scanArt ? null : 'lernen');
 
 // ---------- Leiste über der Hand ----------
 const gelernt = () => alleKarten().filter(k => bilder.has(k.id)).length;
@@ -115,9 +116,13 @@ $('zeige-ablage').onclick = () => { melde(''); switchToDiscardArea(); };
 $('naechster').onclick = () => { melde(''); nextPlayer(); scrollTo(0, 0); };
 for (const id of ['clear', 'cards', 'hand', 'discard']) $(id).addEventListener('click', () => melde(''));
 $('lernen-oeffnen').onclick = () => geheZu('lernen');
+// Android: Das Aufnahmefeld öffnet je nach Browser nur die Mediathek, deshalb dort die Kamera in der App.
+// iPhone: Das Aufnahmefeld öffnet zuverlässig die normale Kamera.
+const eigeneKamera = !('standalone' in navigator) && !!navigator.mediaDevices?.getUserMedia && matchMedia('(pointer: coarse)').matches;
 $('scannen').onclick = async () => {
   if (!gelernt()) return geheZu('lernen');
   const art = inputDiscardArea ? 'discard' : 'hand';
+  if (eigeneKamera) { scanArt = art; return geheZu('kamera'); }
   const datei = await waehleDatei($('fotoDatei'));
   if (datei) werteAus(datei, art);
 };
@@ -249,6 +254,7 @@ $('uebernehmen').onclick = () => {
 
 // ---------- Einlernen ----------
 let lernId = null, einzeln = false, uebersprungen = new Set(), aufgenommen = null, strom = null;
+let scanArt = null;      // 'hand' oder 'discard', solange die Kamera zum Scannen offen ist
 
 function zeigeLernen() {
   const karten = alleKarten(), n = karten.filter(k => bilder.has(k.id)).length;
@@ -273,27 +279,40 @@ $('kameraStart').onclick = () => {
 
 function kameraBereit() {
   aufgenommen = null;
-  const karten = alleKarten();
-  $('kameraKarte').textContent = name(lernId);
-  $('kameraText').textContent = `${farbname(karteVon(lernId).suit)}, Karte ${karten.findIndex(k => k.id === lernId) + 1} von ${karten.length}. ` +
-    (strom ? 'Karte in den Rahmen legen, so groß wie möglich und ohne Spiegelung.' : 'Die Kamera ist hier nicht verfügbar. Wähle stattdessen ein Foto aus.');
+  $('kamera').classList.toggle('scan', !!scanArt);
   $('vorschau').hidden = true;
   $('aufnahme').hidden = false;
   $('bestaetigen').hidden = true;
   $('ausloesen').disabled = !strom;
-  $('ueberspringen').hidden = einzeln;
+  $('ueberspringen').hidden = einzeln || !!scanArt;
+  if (scanArt) {
+    $('kameraKarte').textContent = '';
+    $('kameraText').textContent = strom ? 'Von oben fotografieren. Alle Karten müssen ganz im Bild sein, ohne Spiegelung.'
+      : kameraFehler || 'Kamera wird geöffnet …';
+    return;
+  }
+  const karten = alleKarten();
+  $('kameraKarte').textContent = name(lernId);
+  $('kameraText').textContent = `${farbname(karteVon(lernId).suit)}, Karte ${karten.findIndex(k => k.id === lernId) + 1} von ${karten.length}. ` +
+    (strom ? 'Karte in den Rahmen legen, so groß wie möglich und ohne Spiegelung.' : 'Die Kamera ist hier nicht verfügbar. Wähle stattdessen ein Foto aus.');
 }
+let kameraFehler = '';
 async function starteKamera() {
+  kameraFehler = '';
   kameraBereit();
   if (strom || !navigator.mediaDevices) return;
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } } });
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: scanArt ? 3840 : 1920 }, height: { ideal: scanArt ? 2880 : 1440 } } });
     // Während der Erlaubnisfrage kann die Seite schon verlassen worden sein.
     if ($('kamera').hidden || strom) return s.getTracks().forEach(t => t.stop());
     strom = s;
     $('video').srcObject = s;
     await $('video').play();
-  } catch { /* Ohne Kamera bleibt die Fotoauswahl. */ }
+  } catch (e) {          // Ohne Kamera bleibt die Fotoauswahl.
+    kameraFehler = e?.name === 'NotAllowedError'
+      ? 'Die Kamera ist für diese Seite gesperrt. Erlaube sie in den Einstellungen des Browsers. Hast du den Link in WhatsApp oder einer anderen App geöffnet, öffne ihn stattdessen in Chrome.'
+      : 'Die Kamera lässt sich hier nicht öffnen. Schließe andere Apps, die sie benutzen, oder öffne den Link in Chrome.';
+  }
   if (!$('kamera').hidden && !aufgenommen) kameraBereit();
 }
 function stoppeKamera() {
@@ -301,7 +320,28 @@ function stoppeKamera() {
   strom = null;
 }
 
-$('ausloesen').onclick = () => {
+// Volle Fotoauflösung, wenn der Browser das kann, sonst das aktuelle Videobild.
+async function scanFoto() {
+  try {
+    const foto = new ImageCapture(strom.getVideoTracks()[0]).takePhoto();
+    const blob = await Promise.race([foto, new Promise(ok => setTimeout(ok, 4000))]);
+    if (blob?.size) { (await createImageBitmap(blob)).close(); return blob; }
+  } catch { /* weiter mit dem Videobild */ }
+  const v = $('video');
+  return new Promise(ok => zeichne(v, v.videoWidth, v.videoHeight, [0, 0, v.videoWidth, v.videoHeight]).toBlob(ok, 'image/jpeg', 0.95));
+}
+$('ausloesen').onclick = async () => {
+  if (scanArt) {
+    if (!$('video').videoWidth) return;
+    const art = scanArt;
+    $('ausloesen').disabled = true;
+    warte('Foto wird aufgenommen …');
+    const foto = await scanFoto();
+    warte(null);
+    if (scanArt !== art) return;
+    geheZu(null);
+    return werteAus(foto, art);
+  }
   const v = $('video'), sucher = $('sucher').getBoundingClientRect(), r = $('rahmen').getBoundingClientRect();
   if (!v.videoWidth) return;
   // Das Video füllt den Sucher (object-fit: cover), der Rahmen muss in Videopixel umgerechnet werden.
@@ -313,6 +353,12 @@ $('ausloesen').onclick = () => {
   zeigeAufnahme(zeichne(v, 660, 922, quelle), 0.45, zeichne(v, 400, 560, [x, y, b, h]));
 };
 $('ausDatei').onclick = async () => {
+  if (scanArt) {
+    const art = scanArt, foto = await waehleDatei($(strom ? 'lernDatei' : 'fotoDatei'));
+    if (!foto) return;
+    geheZu(null);
+    return werteAus(foto, art);
+  }
   const datei = await waehleDatei($('lernDatei'));
   if (!datei) return;
   try {

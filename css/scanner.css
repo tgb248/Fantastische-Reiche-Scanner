@@ -56,3 +56,7 @@ main { padding-top: calc(4rem + env(safe-area-inset-top)) !important; }
 #scanner-kopf { padding-top: calc(0.5rem + env(safe-area-inset-top)); }
 @media (max-width: 24.5rem) { #hand-info { font-size: 1.9rem; margin-right: 0.4rem; } #schriftzug { font-size: 1.1rem; } }
 #leerHinweis { margin-bottom: 0.8rem; padding: 0.7rem; background: #fff3cd; color: #664d03; border-radius: 0.25rem; }
+/* Kamera zum Scannen: ganzes Bild zeigen, ohne Kartenrahmen */
+.scan #rahmen, .scan #kameraKarte { display: none; }
+.scan #sucher { aspect-ratio: auto; height: 62vh; max-height: none; }
+.scan #video { object-fit: contain; }
